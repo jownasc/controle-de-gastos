@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Controle de gastos</title>
+  <meta name="description" content="Controle financeiro pessoal, simples e offline. Seus dados ficam somente no seu aparelho.">
+  <meta name="theme-color" content="#F3EFE5">
+  <meta name="color-scheme" content="light dark">
+
+  <!-- PWA no iOS: instalação manual pela Tela de Início, sem beforeinstallprompt -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Controle">
+  <meta name="format-detection" content="telephone=no">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+
+  <link rel="preload" href="./assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <!-- Evita piscar em branco no tema escuro antes do JS carregar. Só preferência visual. -->
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('controle-theme') || 'system';
+        var dark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <a class="brand" id="brand-link" href="#/inicio" aria-label="Controle de gastos — ir para o início">
+        <span id="brand-mark" class="brand-mark-wrap"></span>
+        <span class="brand-word">Controle</span>
+      </a>
+    </header>
+
+    <main id="main" class="main" tabindex="-1"></main>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navegação principal"></nav>
+  </div>
+
+  <div id="overlay-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <input type="file" id="import-file" class="visually-hidden" tabindex="-1" aria-hidden="true" accept=".json,application/json">
+
+  <noscript>
+    <div class="noscript-message">O Controle de gastos precisa de JavaScript para funcionar. Ative o JavaScript no Safari e recarregue a página.</div>
+  </noscript>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
