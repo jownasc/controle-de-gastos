@@ -9,7 +9,7 @@
  * Ao publicar uma versão nova, troque CACHE_VERSION para limpar o cache antigo.
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAME = `controle-de-gastos-${CACHE_VERSION}`;
 const CACHE_PREFIX = 'controle-de-gastos-';
 

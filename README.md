@@ -4,12 +4,26 @@ PWA de controle financeiro pessoal em pt-BR, feito para o iPhone. Funciona offli
 
 ## O que tem
 
-- **Visão geral**: total do mês, divisão entre contas mensais e gastos diários, pendências, meta mensal opcional e últimos lançamentos.
-- **Mensais**: contas fixas com status Pago/Pendente, filtros, seletor de mês e duplicação de contas para outro mês (ignora duplicadas).
-- **Diários**: gastos do dia a dia agrupados por Hoje, Ontem e data.
-- **Ajustes**: tema claro/escuro/sistema, meta mensal, backup em JSON (exportar/importar) e guia de instalação.
-- Lançamento rápido, edição e exclusão com confirmação; valores em centavos, sem ponto flutuante.
-- Lembrete de backup quando o app fica dias sem exportar.
+- **Início**: total do mês, divisão entre contas mensais e gastos diários, bloco **Para pagar** com as contas mensais em aberto (marcar como paga com **Desfazer**), meta mensal opcional e últimos lançamentos.
+- **Mensais**: contas fixas com status Pago/Pendente, **dia de vencimento opcional**, aviso por lançamento, **Repetir todo mês**, busca e filtros (texto sem acento/caixa, forma de pagamento e categoria), seletor de mês e duplicação de contas para outro mês (ignora duplicadas).
+- **Contas fixas**: gerenciamento das recorrências mensais dentro de Mensais. Ao editar um lançamento recorrente, escolha **Este mês e os próximos** ou **Só este mês**; ao excluir, escolha **Pular só este mês** ou **Encerrar recorrência**. No gerenciador também é possível criar, editar, encerrar, reativar e excluir a regra.
+- **Diários**: gastos do dia a dia agrupados por Hoje, Ontem e data, com busca e filtros.
+- **Comparar**: comparação entre dois meses (A e B), ritmo e gráfico, diferença e percentual, meta e projeção, renda opcional por mês, categorias (top 5 + Outras), formas de pagamento, últimos 6 meses e exportação do resumo em **PNG 1080 × 1350** para compartilhar ou salvar.
+- **Ajustes**: tema claro/escuro/sistema, meta mensal, avisos de vencimento no app, **Lançamento rápido** (protótipo em teste, com até 4 atalhos de gastos diários), backup em JSON (exportar/importar) e guia de instalação.
+- **Formas de pagamento**: Pix, Débito e Crédito. Lançamentos antigos com `dinheiro`, `boleto` ou `transferencia` são migrados para **Pix**.
+- Valores em centavos, sem ponto flutuante. Lembrete de backup quando o app fica dias sem exportar.
+
+### Avisos de vencimento
+
+Cada conta mensal com dia de vencimento pode ter um aviso:
+
+- **1 dia antes e no dia** (D-1 e D0);
+- **3 dias antes e no dia** (D-3 e D0; o destaque começa em D-3 e continua diariamente até marcar como pago);
+- **Só no dia do vencimento** (D0).
+
+O bloco **Para pagar** e as tags de vencimento aparecem no app. Também há um interruptor em **Ajustes → Avisos de vencimento**.
+
+> **Importante:** os avisos funcionam **somente com o app aberto**. O app é 100% local e não usa notificações push, servidor nem calendário (`.ics`). Se o app estiver fechado, não há alerta no iPhone.
 
 ## Rodar localmente
 
@@ -18,7 +32,7 @@ Requer Node 18+ apenas para o servidor de desenvolvimento e os testes (o app em 
 ```bash
 npm start          # http://localhost:4173
 npm start -- --port=8080
-npm test           # testes das regras, backup e detecção de plataforma
+npm test           # testes das regras, backup, plataforma e v2
 ```
 
 ## Publicar (HTTPS)
@@ -49,10 +63,11 @@ Depois de instalar, abra o app pela Tela de Início ao menos uma vez com interne
 
 ## Backup e dados locais
 
-> **Aviso:** os lançamentos ficam apenas no armazenamento deste aparelho e deste navegador (IndexedDB, com fallback para localStorage). Não existe cópia na nuvem. Se você apagar os dados do site, desinstalar o app, trocar de aparelho ou usar uma janela privada, os dados se perdem.
+> **Aviso:** os lançamentos, contas fixas, rendas e atalhos ficam apenas no armazenamento deste aparelho e deste navegador (IndexedDB, com fallback para localStorage). Não existe cópia na nuvem. Se você apagar os dados do site, desinstalar o app, trocar de aparelho ou usar uma janela privada, os dados se perdem.
 
-- **Exportar**: Ajustes → Exportar backup. No iPhone, abre a folha de compartilhamento para salvar o `.json` em Arquivos, enviar para você mesmo etc. Em navegadores sem compartilhamento de arquivos, o download é feito normalmente.
-- **Importar**: Ajustes → Importar backup. O arquivo é validado antes, e a substituição de todos os dados atuais pede confirmação.
+- **Exportar**: Ajustes → Exportar backup. O arquivo JSON guarda lançamentos, recorrências, rendas por mês, atalhos e preferências (formato `schemaVersion: 2`). No iPhone, abre a folha de compartilhamento para salvar o `.json` em Arquivos, enviar para você mesmo etc. Em navegadores sem compartilhamento de arquivos, o download é feito normalmente.
+- **Importar**: Ajustes → Importar backup. O arquivo é validado antes, a substituição de todos os dados atuais pede confirmação e backups da v1 (`schemaVersion: 1`) são aceitos e migrados (pagamentos antigos viram Pix, avisos ligados por padrão).
+- **Imagem do mês**: no fim da aba Comparar, o resumo do mês B pode ser gerado como PNG 1080 × 1350 px, com fundo claro fixo para ficar legível em conversas e redes sociais. A prévia oferece **Compartilhar** e **Salvar imagem**.
 - Faça backup com regularidade e guarde o arquivo fora do aparelho. O app lembra quando fica dias sem backup.
 
 ## Estrutura
@@ -63,8 +78,8 @@ index.html               shell da PWA (meta tags do iOS, viewport-fit=cover)
 manifest.webmanifest     nome, ícones, display standalone
 sw.js                    service worker (precache, network-first na navegação, cache-first nos assets)
 css/styles.css           tokens claro/escuro, componentes, responsividade
-js/app.js                rotas por hash, telas, formulário, overlays, backup, onboarding
-js/model.js              regras puras: validação, totais, filtros, backup, meta, lembrete
+js/app.js                rotas por hash, 5 abas, telas, formulário, overlays, recorrências, Comparar, PNG, backup
+js/model.js              regras puras: validação, totais, vencimentos, recorrências, Comparar, backup v1/v2
 js/store.js              IndexedDB + fallback em localStorage
 js/platform.js           detecção de iOS/Safari/standalone para o guia de instalação
 js/icons.js              ícones SVG inline e marca
@@ -79,7 +94,10 @@ Os ícones são gerados por `python scripts/generate_icons.py` (requer Pillow); 
 
 ## Decisões técnicas
 
-- **Sem framework**: HTML, CSS e módulos ES estáticos. Sem dependências de runtime e sem requisições a terceiros (fontes incluídas no projeto).
+- **100% local e sem framework**: HTML, CSS e módulos ES estáticos. Sem dependências de runtime, sem backend, sem Web Push e sem requisições a terceiros (fontes incluídas no projeto).
+- **Navegação**: cinco abas simétricas (Início, Mensais, Diários, Comparar, Ajustes) e o botão flutuante **Lançar** à direita, acima da barra.
+- **Recorrências**: criadas por “Repetir todo mês” ou em Contas fixas; os lançamentos dos meses são materializados sob demanda de forma idempotente, preservando meses pulados, edições “Só este mês” e histórico pago.
+- **Busca e filtros**: a digitação atualiza apenas a lista de resultados, sem recriar o campo de busca (evita fechar o teclado no iOS).
 - **Ícones e fontes**: DM Sans para interface e Fraunces para títulos e valores; ambas self-hosted para funcionar offline.
 - **Overlays e botão voltar**: sheets, diálogos e onboarding empilham entradas no histórico, então o gesto/botão de voltar do iOS fecha o overlay em vez de sair da tela. Foco fica preso no overlay e volta ao elemento de origem ao fechar.
 - **Acessibilidade e toque**: alvos de toque de pelo menos 44 px, inputs com fonte ≥ 16 px (sem zoom automático no iOS), `100dvh` e `viewport-fit=cover` com respeito à safe area, `prefers-reduced-motion` desliga animações, status de contas também é indicado por texto e ícone (não só por cor).

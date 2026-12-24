@@ -1,13 +1,13 @@
 {
   "name": "controle-de-gastos",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Controle financeiro pessoal, offline e sem cadastro. PWA estático em pt-BR.",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test tests/model.test.mjs tests/backup.test.mjs tests/platform.test.mjs",
+    "test": "node --test tests/model.test.mjs tests/backup.test.mjs tests/platform.test.mjs tests/v2.test.mjs",
     "icons": "python scripts/generate_icons.py"
   }
 }

@@ -29,6 +29,15 @@ const ICONS = {
   moon: '<path d="M20.2 14.4A8.4 8.4 0 0 1 9.6 3.8a8.4 8.4 0 1 0 10.6 10.6Z"/>',
   device: '<rect x="3" y="4.5" width="18" height="12.5" rx="3"/><path d="M8.5 20.5h7M12 17v3.5"/>',
   'arrow-left': '<path d="M19.5 12H5M10.5 6.5 5 12l5.5 5.5"/>',
+  'arrow-up': '<path d="M12 19.5V5M6.5 10.5 12 5l5.5 5.5"/>',
+  'arrow-down': '<path d="M12 4.5V19M6.5 13.5 12 19l5.5-5.5"/>',
+  edit: '<path d="M4.2 19.8 4.9 16l10.6-10.6a2.2 2.2 0 0 1 3.1 3.1L8 19.1l-3.8.7Z"/><path d="M13.8 7.1l3.1 3.1"/>',
+  repeat: '<path d="M17 2.8 20.2 6 17 9.2M4 11.2V9.6A3.6 3.6 0 0 1 7.6 6h12.6M7 21.2 3.8 18 7 14.8M20 12.8v1.6a3.6 3.6 0 0 1-3.6 3.6H3.8"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><path d="M8.5 16.5v-4M13 16.5V7.5M17.5 16.5v-6.5"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.6"/><path d="M15.7 15.7 20.5 20.5"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="8.7" cy="9.5" r="1.4"/><path d="M4.5 17.2 9 12.7l4 4 2.7-2.7 4.3 4.3"/>',
+  wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h10.8a2.7 2.7 0 0 1 2.7 2.7V9"/><rect x="4" y="8" width="16" height="11.5" rx="2.8"/><path d="M15.5 13.7h4.5"/><circle cx="16" cy="13.7" r="0.8" fill="currentColor" stroke="none"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
 
   /* Categorias mensais */
   droplet: '<path d="M12 3.4c3.2 3.8 6.2 7.2 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.8 3-7.2 6.2-11Z"/><path d="M9.2 14.7a2.9 2.9 0 0 0 2.6 2.7"/>',

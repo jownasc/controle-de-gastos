@@ -60,8 +60,17 @@ test('catálogos: categorias, pagamentos, status e temas', () => {
   assert.equal(M.categoryFor('diario', 'luz'), null);
   assert.equal(M.categoryFor('mensal', 'inexistente'), null);
 
+  assert.equal(M.PAYMENT_METHODS.length, 3);
+  assert.deepEqual(M.PAYMENT_METHODS.map((payment) => payment.id), ['pix', 'debito', 'credito']);
   assert.equal(M.paymentFor('pix').label, 'Pix');
-  assert.equal(M.paymentFor('transferencia').label, 'Transferência');
+  assert.equal(M.paymentFor('transferencia'), null);
+  assert.equal(M.paymentFor('dinheiro'), null);
+  assert.equal(M.paymentFor('boleto'), null);
+  assert.equal(M.normalizePaymentId('transferencia'), 'pix');
+  assert.equal(M.normalizePaymentId('dinheiro'), 'pix');
+  assert.equal(M.normalizePaymentId('boleto'), 'pix');
+  assert.equal(M.normalizePaymentId('credito'), 'credito');
+  assert.equal(M.normalizePaymentId('cheque'), null);
   assert.equal(M.paymentFor('cheque'), null);
   assert.equal(M.statusFor('pago').label, 'Pago');
   assert.equal(M.statusFor('atrasado'), null);
@@ -292,6 +301,8 @@ test('addEntry cria mensal e diário sem alterar a lista original', () => {
     payment: 'pix',
     month: '2026-12',
     status: 'pendente',
+    dueDay: null,
+    alertLead: 1,
     createdAt: 5000,
     updatedAt: 5000,
   });
@@ -616,8 +627,8 @@ test('planDuplicate deduplica contas repetidas dentro da própria origem', () =>
   ]);
   const plan = M.planDuplicate(entries, '2026-12', '2027-01');
   assert.equal(plan.sourceCount, 3);
-  assert.equal(plan.createdCount, 2);
-  assert.equal(plan.skippedCount, 1);
+  assert.equal(plan.createdCount, 1); // boleto agora também é Pix
+  assert.equal(plan.skippedCount, 2);
 });
 
 test('duplicateMonth copia como Pendente e é idempotente', () => {
@@ -638,11 +649,13 @@ test('duplicateMonth copia como Pendente e é idempotente', () => {
   assert.deepEqual(first.entries.slice(3), [
     {
       id: 'copia-1', type: 'mensal', amount: 15000, category: 'luz', description: 'Luz',
-      payment: 'pix', month: '2027-01', status: 'pendente', createdAt: now, updatedAt: now,
+      payment: 'pix', month: '2027-01', status: 'pendente', dueDay: null, alertLead: 1,
+      createdAt: now, updatedAt: now,
     },
     {
       id: 'copia-2', type: 'mensal', amount: 8000, category: 'agua', description: '',
-      payment: 'boleto', month: '2027-01', status: 'pendente', createdAt: now, updatedAt: now,
+      payment: 'pix', month: '2027-01', status: 'pendente', dueDay: null, alertLead: 1,
+      createdAt: now, updatedAt: now,
     },
   ]);
   // Origem intacta (inclusive o status pago).

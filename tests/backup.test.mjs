@@ -19,6 +19,9 @@ function sampleState() {
   return {
     schemaVersion: M.SCHEMA_VERSION,
     entries,
+    recurrences: [],
+    incomes: {},
+    quickTemplates: [],
     settings: {
       ...M.createDefaultSettings(NOW - 30 * DAY),
       theme: 'dark',
@@ -39,13 +42,16 @@ test('buildBackup gera um instantâneo completo e válido', () => {
   const backup = M.buildBackup(state, NOW);
 
   assert.equal(backup.app, 'controle-de-gastos');
-  assert.equal(backup.schemaVersion, 1);
+  assert.equal(backup.schemaVersion, 2);
   assert.equal(backup.exportedAt, new Date(NOW).toISOString());
   assert.equal(backup.data.entries.length, 2);
+  assert.deepEqual(backup.data.recurrences, []);
+  assert.deepEqual(backup.data.incomes, {});
+  assert.deepEqual(backup.data.quickTemplates, []);
   assert.deepEqual(backup.data.entries.map((entry) => entry.id), ['m1', 'd1']);
   assert.deepEqual(backup.data.entries[0], {
     id: 'm1', type: 'mensal', amount: 14990, category: 'luz', description: 'Conta de luz',
-    payment: 'pix', month: '2026-12', status: 'pago',
+    payment: 'pix', month: '2026-12', status: 'pago', dueDay: null, alertLead: 1,
     createdAt: NOW - 10 * DAY, updatedAt: NOW - 10 * DAY,
   });
   assert.deepEqual(backup.data.entries[1], {
@@ -54,7 +60,7 @@ test('buildBackup gera um instantâneo completo e válido', () => {
     createdAt: NOW - 2 * DAY, updatedAt: NOW - 2 * DAY,
   });
   // Apenas preferências que fazem sentido levar para outro aparelho.
-  assert.deepEqual(backup.data.settings, { theme: 'dark', monthlyGoal: 250000 });
+  assert.deepEqual(backup.data.settings, { theme: 'dark', monthlyGoal: 250000, dueAlertsEnabled: true });
 
   // Não compartilha referências com o estado vivo.
   backup.data.entries[0].amount = 1;
@@ -68,7 +74,7 @@ test('buildBackup normaliza preferências inválidas e descarta lançamentos cor
   state.entries.push({ id: 'quebrado', type: 'mensal', amount: -1 });
 
   const backup = M.buildBackup(state, NOW);
-  assert.deepEqual(backup.data.settings, { theme: 'system', monthlyGoal: null });
+  assert.deepEqual(backup.data.settings, { theme: 'system', monthlyGoal: null, dueAlertsEnabled: true });
   assert.equal(backup.data.entries.length, 2);
   assert.equal(backup.data.entries.some((entry) => entry.id === 'quebrado'), false);
 });
@@ -82,10 +88,13 @@ test('parseBackup aceita o próprio backup de volta (roundtrip por texto e por o
   assert.equal(fromText.ok, true);
   assert.equal(fromText.error, undefined);
   assert.deepEqual(fromText.backup.entries, backup.data.entries);
-  assert.deepEqual(fromText.backup.settings, { theme: 'dark', monthlyGoal: 250000 });
+  assert.deepEqual(fromText.backup.settings, { theme: 'dark', monthlyGoal: 250000, dueAlertsEnabled: true });
+  assert.deepEqual(fromText.backup.recurrences, []);
+  assert.deepEqual(fromText.backup.incomes, {});
+  assert.deepEqual(fromText.backup.quickTemplates, []);
   assert.equal(fromText.backup.exportedAt, backup.exportedAt);
   assert.equal(fromText.backup.app, M.APP_ID);
-  assert.equal(fromText.backup.schemaVersion, 1);
+  assert.equal(fromText.backup.schemaVersion, 2);
 
   const fromObject = M.parseBackup(backup);
   assert.equal(fromObject.ok, true);
@@ -108,7 +117,12 @@ test('parseBackup tolera campos opcionais e normaliza descrição', () => {
   assert.equal(result.backup.exportedAt, null);
   assert.equal(result.backup.entries[0].description, 'luz da rua');
   assert.equal(result.backup.entries[0].updatedAt, 123);
-  assert.deepEqual(result.backup.settings, { theme: 'system', monthlyGoal: null });
+  assert.equal(result.backup.entries[0].dueDay, null);
+  assert.equal(result.backup.entries[0].alertLead, 1);
+  assert.deepEqual(result.backup.settings, { theme: 'system', monthlyGoal: null, dueAlertsEnabled: true });
+  assert.deepEqual(result.backup.recurrences, []);
+  assert.deepEqual(result.backup.incomes, {});
+  assert.deepEqual(result.backup.quickTemplates, []);
 
   // Sem o bloco "settings" também é aceito.
   const noSettings = M.parseBackup({
@@ -116,7 +130,7 @@ test('parseBackup tolera campos opcionais e normaliza descrição', () => {
   });
   assert.equal(noSettings.ok, true);
   assert.equal(noSettings.backup.exportedAt, null);
-  assert.deepEqual(noSettings.backup.settings, { theme: 'system', monthlyGoal: null });
+  assert.deepEqual(noSettings.backup.settings, { theme: 'system', monthlyGoal: null, dueAlertsEnabled: true });
   assert.deepEqual(noSettings.backup.entries, []);
 });
 
@@ -133,7 +147,7 @@ test('parseBackup rejeita arquivos que não são backups do app', () => {
     [{ app: 'controle-de-gastos', schemaVersion: 0, data: { entries: [] } }, 'O backup está sem uma versão válida.'],
     [{ app: 'controle-de-gastos', schemaVersion: '1', data: { entries: [] } }, 'O backup está sem uma versão válida.'],
     [{ app: 'controle-de-gastos', schemaVersion: 1.5, data: { entries: [] } }, 'O backup está sem uma versão válida.'],
-    [{ app: 'controle-de-gastos', schemaVersion: 2, data: { entries: [] } }, 'Este backup foi criado por uma versão mais nova do app. Atualize o app antes de importar.'],
+    [{ app: 'controle-de-gastos', schemaVersion: 3, data: { entries: [] } }, 'Este backup foi criado por uma versão mais nova do app. Atualize o app antes de importar.'],
     [{ app: 'controle-de-gastos', schemaVersion: 1 }, 'O backup não tem uma lista de lançamentos.'],
     [{ app: 'controle-de-gastos', schemaVersion: 1, data: {} }, 'O backup não tem uma lista de lançamentos.'],
     [{ app: 'controle-de-gastos', schemaVersion: 1, data: { entries: {} } }, 'O backup não tem uma lista de lançamentos.'],
@@ -235,11 +249,15 @@ test('stateFromBackup substitui os dados e preserva avisos do aparelho', () => {
   const current = { ...original, settings: { ...original.settings, welcomeSeen: true, installGuideSeen: false } };
   const next = M.stateFromBackup(parsed.backup, current, NOW + 123);
 
-  assert.deepEqual(next.entries, backupState.entries);
+  assert.deepEqual(next.entries, backup.data.entries);
+  assert.deepEqual(next.recurrences, []);
+  assert.deepEqual(next.incomes, {});
+  assert.deepEqual(next.quickTemplates, []);
   assert.equal(next.entries === parsed.backup.entries, false, 'entradas devem ser copiadas');
   assert.deepEqual(next.settings, {
     theme: 'light',
     monthlyGoal: 80000,
+    dueAlertsEnabled: true,
     welcomeSeen: true,
     installGuideSeen: false,
     lastBackupAt: NOW + 123,
@@ -369,6 +387,7 @@ test('normalizeStoredState aceita estado válido e descarta entradas inválidas'
   assert.deepEqual(cleaned.settings, {
     theme: 'system',
     monthlyGoal: null,
+    dueAlertsEnabled: true,
     welcomeSeen: false,
     installGuideSeen: true,
     lastBackupAt: null,
